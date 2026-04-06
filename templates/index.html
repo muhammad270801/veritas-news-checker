@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>VERITAS — AI News Fact Checker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&family=Barlow:wght@400;500&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/static/style.css"/>
+</head>
+<body>
+
+  <div class="noise"></div>
+
+  <header class="header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-icon">◈</span>
+        <div>
+          <div class="brand-name">VERITAS</div>
+          <div class="brand-sub">LIVE AI FACT-CHECKER — POWERED BY CLAUDE + WEB SEARCH</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="live-badge"><span class="live-dot"></span>LIVE SEARCH</div>
+        <div class="header-meta" id="currentTime"></div>
+      </div>
+    </div>
+    <div class="ticker-bar">
+      <span class="ticker-label">SYSTEM</span>
+      <div class="ticker-text">Claude AI searches the live web to verify your news claims in real-time &nbsp;•&nbsp; Checks multiple sources &nbsp;•&nbsp; Returns REAL / FAKE / MISLEADING / UNVERIFIED &nbsp;•&nbsp; Built by Muhammad Bin Ansar &nbsp;•&nbsp;</div>
+    </div>
+  </header>
+
+  <div class="container">
+
+    <!-- LEFT: Input -->
+    <div class="col-input">
+
+      <div class="section-tag">INPUT</div>
+      <h2 class="section-title">Submit a News Claim</h2>
+      <p class="section-desc">Enter any headline, rumor, or news claim. Claude AI will search the web and verify it.</p>
+
+      <div class="input-box" id="inputBox">
+        <textarea id="textInput"
+          placeholder="e.g. 'Trump won the 2024 US presidential election' or 'Scientists discovered life on Mars'"
+          maxlength="1000"></textarea>
+        <div class="input-meta">
+          <span id="charCount" class="mono">0 / 1000</span>
+          <button class="clear-btn" onclick="clearAll()">✕ Clear</button>
+        </div>
+      </div>
+
+      <button class="analyze-btn" id="analyzeBtn" onclick="runVerify()">
+        <span class="btn-inner">
+          <span class="btn-icon">◈</span>
+          VERIFY WITH AI
+        </span>
+        <div class="scan-line" id="scanLine"></div>
+      </button>
+
+      <!-- How it works -->
+      <div class="how-it-works">
+        <div class="how-title">HOW IT WORKS</div>
+        <div class="how-step"><span class="step-num">01</span><span>You enter a news claim or headline</span></div>
+        <div class="how-step"><span class="step-num">02</span><span>Claude AI searches the live web</span></div>
+        <div class="how-step"><span class="step-num">03</span><span>Cross-checks multiple news sources</span></div>
+        <div class="how-step"><span class="step-num">04</span><span>Returns a verdict with reasoning</span></div>
+      </div>
+
+      <div class="model-card">
+        <div class="model-row"><span class="model-key">AI Model</span><span class="model-val">Claude claude-opus-4-5</span></div>
+        <div class="model-row"><span class="model-key">Search</span><span class="model-val">Live Web Search</span></div>
+        <div class="model-row"><span class="model-key">Verdicts</span><span class="model-val">REAL / FAKE / MISLEADING / UNVERIFIED</span></div>
+        <div class="model-row"><span class="model-key">Built by</span><span class="model-val accent">Muhammad Bin Ansar</span></div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT: Result -->
+    <div class="col-result">
+
+      <div class="idle-state" id="idleState">
+        <div class="idle-icon">◈</div>
+        <p class="idle-text">AWAITING INPUT</p>
+        <p class="idle-sub">Submit a news claim and Claude AI will search the web to verify it in real-time</p>
+      </div>
+
+      <!-- Loading state -->
+      <div class="loading-state hidden" id="loadingState">
+        <div class="loading-icon">
+          <span class="spin">◈</span>
+        </div>
+        <p class="loading-title">SEARCHING THE WEB...</p>
+        <p class="loading-sub" id="loadingMsg">Claude is scanning live news sources</p>
+        <div class="loading-steps">
+          <div class="lstep" id="ls1">⬡ Sending query to AI...</div>
+          <div class="lstep" id="ls2">⬡ Searching live web...</div>
+          <div class="lstep" id="ls3">⬡ Cross-checking sources...</div>
+          <div class="lstep" id="ls4">⬡ Generating verdict...</div>
+        </div>
+      </div>
+
+      <!-- Result state -->
+      <div class="result-state hidden" id="resultState">
+
+        <div class="section-tag">VERDICT</div>
+
+        <div class="verdict-box" id="verdictBox">
+          <div class="verdict-stamp" id="verdictStamp">—</div>
+          <div class="verdict-icon" id="verdictIcon">—</div>
+        </div>
+
+        <div class="confidence-block">
+          <div class="conf-header">
+            <span class="conf-label">AI CONFIDENCE</span>
+            <span class="conf-value mono" id="confValue">0%</span>
+          </div>
+          <div class="conf-track">
+            <div class="conf-fill" id="confFill"></div>
+          </div>
+        </div>
+
+        <div class="summary-block" id="summaryBlock">
+          <div class="summary-label">ANALYSIS</div>
+          <p class="summary-text" id="summaryText"></p>
+        </div>
+
+        <div class="sources-block" id="sourcesBlock">
+          <div class="sources-label">SOURCES CHECKED</div>
+          <div class="sources-list" id="sourcesList"></div>
+        </div>
+
+        <div class="history-block" id="historyBlock" style="display:none">
+          <div class="history-title">RECENT CHECKS</div>
+          <div id="historyList"></div>
+        </div>
+
+      </div>
+
+      <!-- Error state -->
+      <div class="error-state hidden" id="errorState">
+        <div class="error-icon">⚠</div>
+        <p class="error-title">VERIFICATION FAILED</p>
+        <p class="error-msg" id="errorMsg"></p>
+      </div>
+
+    </div>
+
+  </div>
+
+  <footer class="footer">
+    VERITAS v2.0 &nbsp;•&nbsp; Built by <span class="accent">Muhammad Bin Ansar</span> &nbsp;•&nbsp; BS Artificial Intelligence &nbsp;•&nbsp; Powered by Claude AI + Live Web Search
+  </footer>
+
+<script>
+  const history = [];
+
+  // Clock
+  setInterval(() => {
+    const n = new Date();
+    document.getElementById('currentTime').textContent =
+      n.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  }, 1000);
+
+  // Char counter
+  document.getElementById('textInput').addEventListener('input', function () {
+    const len = this.value.length;
+    const cc = document.getElementById('charCount');
+    cc.textContent = len + ' / 1,000';
+    cc.style.color = len > 900 ? '#ef4444' : '';
+  });
+
+  // Ctrl+Enter
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey && e.key === 'Enter') runVerify();
+  });
+
+  async function runVerify() {
+    const text = document.getElementById('textInput').value.trim();
+    if (!text) { showError('Please enter a news claim first.'); return; }
+
+    const btn = document.getElementById('analyzeBtn');
+    btn.disabled = true;
+    btn.classList.add('scanning');
+
+    showLoading();
+    animateSteps();
+
+    try {
+      const res = await fetch('/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text })
+      });
+      const data = await res.json();
+
+      if (data.error) {
+        showError(data.error);
+      } else {
+        showResult(data, text);
+        addHistory(text, data);
+      }
+    } catch (e) {
+      showError('Network error. Make sure the server is running.');
+    } finally {
+      btn.disabled = false;
+      btn.classList.remove('scanning');
+    }
+  }
+
+  function animateSteps() {
+    const steps = ['ls1', 'ls2', 'ls3', 'ls4'];
+    steps.forEach((id, i) => {
+      setTimeout(() => {
+        document.getElementById(id).classList.add('active');
+      }, i * 1200);
+    });
+  }
+
+  function showLoading() {
+    document.getElementById('idleState').classList.add('hidden');
+    document.getElementById('resultState').classList.add('hidden');
+    document.getElementById('errorState').classList.add('hidden');
+    document.getElementById('loadingState').classList.remove('hidden');
+    // Reset steps
+    ['ls1','ls2','ls3','ls4'].forEach(id => {
+      document.getElementById(id).classList.remove('active');
+    });
+  }
+
+  function showResult(data, inputText) {
+    document.getElementById('loadingState').classList.add('hidden');
+    document.getElementById('errorState').classList.add('hidden');
+    const rs = document.getElementById('resultState');
+    rs.classList.remove('hidden');
+    rs.classList.add('result-appear');
+
+    const v = data.verdict;
+    const colorClass = {
+      'REAL': 'verdict-real',
+      'FAKE': 'verdict-fake',
+      'MISLEADING': 'verdict-misleading',
+      'UNVERIFIED': 'verdict-unverified'
+    }[v] || 'verdict-unverified';
+
+    const icon = { 'REAL': '✓', 'FAKE': '✕', 'MISLEADING': '⚠', 'UNVERIFIED': '?' }[v] || '?';
+
+    document.getElementById('verdictBox').className = 'verdict-box ' + colorClass;
+    document.getElementById('verdictStamp').textContent = v;
+    document.getElementById('verdictIcon').textContent = icon;
+
+    // Confidence
+    const conf = data.confidence || 0;
+    document.getElementById('confValue').textContent = conf + '%';
+    const fill = document.getElementById('confFill');
+    fill.style.width = '0%';
+    fill.className = 'conf-fill fill-' + v.toLowerCase();
+    setTimeout(() => { fill.style.width = conf + '%'; }, 100);
+
+    // Summary
+    document.getElementById('summaryText').textContent = data.summary || 'No summary available.';
+
+    // Sources
+    const sourcesList = document.getElementById('sourcesBlock');
+    const sl = document.getElementById('sourcesList');
+    if (data.sources && data.sources.length > 0) {
+      sourcesList.style.display = 'block';
+      sl.innerHTML = data.sources.map(s =>
+        `<span class="source-tag">⬡ ${s}</span>`
+      ).join('');
+    } else {
+      sourcesList.style.display = 'none';
+    }
+  }
+
+  function showError(msg) {
+    document.getElementById('idleState').classList.add('hidden');
+    document.getElementById('loadingState').classList.add('hidden');
+    document.getElementById('resultState').classList.add('hidden');
+    document.getElementById('errorState').classList.remove('hidden');
+    document.getElementById('errorMsg').textContent = msg;
+    document.getElementById('analyzeBtn').disabled = false;
+    document.getElementById('analyzeBtn').classList.remove('scanning');
+  }
+
+  function addHistory(text, data) {
+    const snippet = text.length > 45 ? text.substring(0, 45) + '…' : text;
+    history.unshift({ snippet, verdict: data.verdict, confidence: data.confidence });
+    if (history.length > 5) history.pop();
+
+    const hb = document.getElementById('historyBlock');
+    hb.style.display = 'block';
+
+    const colorMap = { 'REAL': 'htag-real', 'FAKE': 'htag-fake', 'MISLEADING': 'htag-misleading', 'UNVERIFIED': 'htag-unverified' };
+    document.getElementById('historyList').innerHTML = history.map(h => `
+      <div class="hist-item">
+        <span class="hist-tag ${colorMap[h.verdict] || ''}">${h.verdict}</span>
+        <span class="hist-text">${h.snippet}</span>
+        <span class="hist-conf mono">${h.confidence}%</span>
+      </div>
+    `).join('');
+  }
+
+  function clearAll() {
+    document.getElementById('textInput').value = '';
+    document.getElementById('charCount').textContent = '0 / 1,000';
+    document.getElementById('idleState').classList.remove('hidden');
+    document.getElementById('resultState').classList.add('hidden');
+    document.getElementById('loadingState').classList.add('hidden');
+    document.getElementById('errorState').classList.add('hidden');
+  }
+</script>
+</body>
+</html>
